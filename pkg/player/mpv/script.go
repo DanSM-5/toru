@@ -1,6 +1,7 @@
 package mpv
 
 import (
+	"bytes"
 	_ "embed"
 	"os"
 	"path"
@@ -10,7 +11,8 @@ import (
 var script []byte
 
 func WriteScript() error {
-	if _, err := os.Stat(getScriptPath()); !os.IsNotExist(err) {
+	// Rewrite the script when it changed, e.g. after updating toru
+	if current, err := os.ReadFile(getScriptPath()); err == nil && bytes.Equal(current, script) {
 		return nil
 	}
 

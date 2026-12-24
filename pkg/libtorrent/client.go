@@ -6,6 +6,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"strings"
@@ -292,8 +293,17 @@ func (c *Client) StartServer() {
 // Generate a link that can be used with the default clients server to play a torrent
 // that is already loaded into the client and allow for the specification of a file to play by filepath
 func (c *Client) ServeTorrentEpisode(t *torrent.Torrent, filePath string) string {
-	mh := t.InfoHash().String()
-	return fmt.Sprintf("http://localhost:%s/stream?hash=%s&filepath=%s", c.Port, mh, filePath)
+	return episodeStreamURL(c.Port, t.InfoHash().String(), filePath)
+}
+
+// episodeStreamURL builds the stream link of a file in a torrent.
+// The file path is escaped: torrent file names often have spaces and characters
+// like '&', '#' or '+' that would break the URL or the query.
+// Spaces are escaped as %20 instead of '+' so players that decode the URL as a
+// path (e.g. mpv for its media title) also get the right name.
+func episodeStreamURL(port string, hash string, filePath string) string {
+	escaped := strings.ReplaceAll(url.QueryEscape(filePath), "+", "%20")
+	return fmt.Sprintf("http://localhost:%s/stream?hash=%s&filepath=%s", port, hash, escaped)
 }
 
 // Generate a link that can be used with the default clients server to play a torrent
